@@ -140,32 +140,27 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($product['title']); ?> - DormMarket</title>
+    <title><?php echo htmlspecialchars($product['title']); ?> - DormMarket RERU</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <?php include 'includes/theme_assets.php'; ?>
 </head>
-<body class="bg-light">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="index.php">DormMarket RERU</a>
-        <div class="d-flex gap-2">
-            <a href="index.php" class="btn btn-outline-light btn-sm">หน้าร้านค้า</a>
-            <?php if ($current_user_id !== null): ?>
-                <?php if ($current_role === 'admin'): ?>
-                    <a href="admin_dashboard.php" class="btn btn-info btn-sm fw-semibold text-dark">สรุปยอด Admin</a>
-                <?php endif; ?>
-                <a href="my_orders.php" class="btn btn-warning btn-sm fw-semibold text-dark">รายการของฉัน / ตรวจสลิป</a>
-                <a href="add_product.php" class="btn btn-primary btn-sm">+ ลงขาย / ประมูล</a>
-            <?php endif; ?>
-        </div>
-    </div>
-</nav>
+<body class="d-flex flex-column min-vh-100">
+<?php include 'includes/navbar.php'; ?>
 
-<div class="container py-4">
-    <a href="index.php" class="btn btn-outline-secondary btn-sm mb-3">← กลับหน้ารายการสินค้า</a>
+<div class="container py-4 flex-grow-1">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <a href="index.php" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>กลับหน้ารายการสินค้า
+        </a>
+        <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="copyProductLink()">
+            <i class="bi bi-share me-1"></i>แชร์ / คัดลอกลิงก์สินค้า
+        </button>
+    </div>
 
     <div class="row g-4">
         <div class="col-md-5">
-            <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white p-2">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden p-2">
                 <div class="position-relative d-flex align-items-center justify-content-center bg-light rounded-3 overflow-hidden" style="height: 380px;">
                     <img id="main-product-img"
                          src="<?php echo htmlspecialchars($gallery[0]); ?>"
@@ -212,6 +207,7 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
             <div class="card border-0 shadow-sm rounded-4 p-4">
                 <div class="d-flex gap-2 mb-2 flex-wrap">
                     <span class="badge <?php echo ($product['listing_type'] === 'auction') ? 'bg-warning text-dark' : 'bg-success'; ?>">
+                        <i class="bi <?php echo ($product['listing_type'] === 'auction') ? 'bi-hammer' : 'bi-tag'; ?> me-1"></i>
                         <?php echo ($product['listing_type'] === 'auction') ? 'ประมูลสไตล์ eBay' : 'ขายราคาตายตัว'; ?>
                     </span>
                     <span class="badge <?php echo ($product['timing_mode'] === 'cross_term') ? 'bg-info text-dark' : 'bg-secondary'; ?>">
@@ -222,12 +218,12 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
 
                 <h3 class="fw-bold"><?php echo htmlspecialchars($product['title']); ?></h3>
                 <p class="text-muted">
-                    ผู้ขาย: <strong><?php echo htmlspecialchars($product['seller_name']); ?></strong> (<?php echo htmlspecialchars($product['seller_student_id']); ?>)
-                    • โซนหอพัก: <strong><?php echo htmlspecialchars($product['dorm_zone']); ?></strong>
+                    <i class="bi bi-person me-1"></i>ผู้ขาย: <strong><?php echo htmlspecialchars($product['seller_name']); ?></strong> (<?php echo htmlspecialchars($product['seller_student_id']); ?>)
+                    • <i class="bi bi-geo-alt me-1 text-danger"></i>โซนหอพัก: <strong><?php echo htmlspecialchars($product['dorm_zone']); ?></strong>
                 </p>
 
                 <div class="alert alert-light border rounded-3 py-2 small">
-                    <strong>ช่วงเวลาส่งมอบ:</strong> <?php echo htmlspecialchars($product['pickup_schedule']); ?>
+                    <strong><i class="bi bi-calendar-check me-1 text-primary"></i>ช่วงเวลาส่งมอบ:</strong> <?php echo htmlspecialchars($product['pickup_schedule']); ?>
                 </div>
 
                 <p class="mb-4"><?php echo nl2br(htmlspecialchars($product['description'])); ?></p>
@@ -250,7 +246,7 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
                         </div>
 
                         <div class="small text-secondary mb-3">
-                            ระบบปกปิดชื่อจริงและรหัสนักศึกษาผู้ประมูลด้วยโค้ดนามแฝง และระบบจะเคาะสู้ราคาอัตโนมัติตามเพดานสูงสุด (Max Bid) ที่คุณตั้งไว้
+                            <i class="bi bi-incognito me-1"></i>ระบบปกปิดชื่อจริงและรหัสนักศึกษาผู้ประมูลด้วยโค้ดนามแฝง และระบบจะเคาะสู้ราคาอัตโนมัติตามเพดานสูงสุด (Max Bid) ที่คุณตั้งไว้
                             <div id="my-max-bid-info" class="fw-semibold text-primary mt-1"></div>
                         </div>
 
@@ -261,12 +257,14 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
                                 <label class="form-label small fw-semibold mb-1">ตั้งเพดานราคาสูงสุดที่ยอมจ่าย (Max Bid - บาท)</label>
                                 <div class="input-group mb-2">
                                     <input type="number" id="bid-amount" class="form-control" value="<?php echo $min_next_bid; ?>" min="<?php echo $min_next_bid; ?>" step="1">
-                                    <button type="button" id="btn-bid" class="btn btn-warning fw-semibold px-4" onclick="submitBid()">ตั้งราคาประมูลสูงสุด</button>
+                                    <button type="button" id="btn-bid" class="btn btn-warning fw-semibold px-4" onclick="submitBid()">
+                                        <i class="bi bi-hammer me-1"></i>ตั้งราคาประมูลสูงสุด
+                                    </button>
                                 </div>
 
                                 <?php if ($buyNowPrice !== null && $buyNowPrice > floatval($product['current_price']) && !$is_seller): ?>
-                                    <button type="button" id="btn-buy-now" class="btn btn-success w-100 fw-semibold mb-2" onclick="buyNow()">
-                                        ซื้อทันที (Buy It Now) ราคา <?php echo number_format($buyNowPrice, 0); ?> บาท
+                                    <button type="button" id="btn-buy-now" class="btn btn-success w-100 fw-semibold mb-2" data-bs-toggle="modal" data-bs-target="#buyNowModal">
+                                        <i class="bi bi-lightning-charge-fill me-1"></i>ซื้อทันที (Buy It Now) ราคา <?php echo number_format($buyNowPrice, 0); ?> บาท
                                     </button>
                                 <?php endif; ?>
                             <?php else: ?>
@@ -274,8 +272,8 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
                             <?php endif; ?>
 
                             <?php if ($can_close_bid): ?>
-                                <button type="button" id="btn-close-auction" class="btn btn-dark btn-sm w-100" onclick="closeAuction()">
-                                    ปิดการประมูลและสรุปผู้ชนะ
+                                <button type="button" id="btn-close-auction" class="btn btn-dark btn-sm w-100" data-bs-toggle="modal" data-bs-target="#closeAuctionModal">
+                                    <i class="bi bi-check2-circle me-1"></i>ปิดการประมูลและสรุปผู้ชนะ
                                 </button>
                             <?php endif; ?>
                         </div>
@@ -297,7 +295,7 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
                         </div>
                     </div>
 
-                    <h6 class="fw-bold">ประวัติการเสนอราคา (แสดงโค้ดนามแฝงผู้ประมูล)</h6>
+                    <h6 class="fw-bold"><i class="bi bi-list-ol me-1"></i>ประวัติการเสนอราคา (แสดงโค้ดนามแฝงผู้ประมูล)</h6>
                     <ul id="bid-history" class="list-group list-group-flush small">
                         <li class="list-group-item text-muted">กำลังโหลดประวัติการประมูล...</li>
                     </ul>
@@ -308,7 +306,9 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
                             <div class="fs-3 fw-bold text-success"><?php echo number_format($product['current_price'], 0); ?> บาท</div>
                         </div>
                         <?php if ($product['status'] === 'available'): ?>
-                            <a href="checkout.php?product_id=<?php echo $product['product_id']; ?>" class="btn btn-success px-4 py-2 rounded-3 fw-semibold">สั่งซื้อ / จองสินค้า</a>
+                            <a href="checkout.php?product_id=<?php echo $product['product_id']; ?>" class="btn btn-success px-4 py-2 rounded-3 fw-semibold">
+                                <i class="bi bi-bag-plus me-1"></i>สั่งซื้อ / จองสินค้า
+                            </a>
                         <?php else: ?>
                             <span class="badge bg-secondary fs-6">ไม่พร้อมขาย (<?php echo htmlspecialchars($product['status']); ?>)</span>
                         <?php endif; ?>
@@ -319,7 +319,78 @@ $buyNowPrice = ($product['buy_now_price'] !== null && floatval($product['buy_now
     </div>
 </div>
 
+<!-- Modal ยืนยันซื้อทันที -->
+<?php if ($buyNowPrice !== null): ?>
+<div class="modal fade" id="buyNowModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-lightning-charge-fill text-success me-2"></i>ยืนยันการซื้อทันที (Buy It Now)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <p class="mb-2">ตรวจสอบรายละเอียดก่อนยืนยันล็อกสินค้าและเข้าสู่หน้าชำระเงิน:</p>
+                <div class="p-3 rounded-3 bg-body-tertiary border">
+                    <div class="fw-bold fs-6 mb-1"><?php echo htmlspecialchars($product['title']); ?></div>
+                    <div>ราคาซื้อทันที: <strong class="text-success"><?php echo number_format($buyNowPrice, 0); ?> บาท</strong></div>
+                    <div>โซนหอพักผู้ขาย: <strong><?php echo htmlspecialchars($product['dorm_zone']); ?></strong></div>
+                    <div>ช่วงเวลานัดรับ: <strong><?php echo htmlspecialchars($product['pickup_schedule']); ?></strong></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn btn-success fw-semibold" onclick="confirmBuyNow()">ยืนยันซื้อทันที</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Modal ยืนยันปิดการประมูล -->
+<?php if ($can_close_bid): ?>
+<div class="modal fade" id="closeAuctionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-check2-circle text-primary me-2"></i>ยืนยันปิดการประมูลและสรุปผู้ชนะ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <p class="mb-2">เมื่อยืนยันแล้ว ระบบจะปิดการประมูลรายการ <strong><?php echo htmlspecialchars($product['title']); ?></strong> และสร้างคำสั่งซื้อให้ผู้เสนอราคาสูงสุดทันที</p>
+                <div class="text-muted">ไม่สามารถเปิดประมูลซ้ำในรายการเดิมได้หลังจากสรุปผล</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn btn-dark fw-semibold" onclick="confirmCloseAuction()">ยืนยันปิดประมูล</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Toast แจ้งเตือนคัดลอกลิงก์ -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="copyToast" class="toast align-items-center text-bg-success border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body fw-semibold">
+                <i class="bi bi-check-circle-fill me-2"></i>คัดลอกลิงก์สินค้าเรียบร้อยแล้ว! พร้อมส่งต่อให้เพื่อนได้เลย
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+function copyProductLink() {
+    navigator.clipboard.writeText(window.location.href).then(() => {
+        const toastEl = document.getElementById('copyToast');
+        const toast = new bootstrap.Toast(toastEl, { delay: 2800 });
+        toast.show();
+    });
+}
+
 const productImages = <?php echo json_encode($gallery, JSON_UNESCAPED_UNICODE); ?>;
 let currentImgIndex = 0;
 
@@ -508,8 +579,11 @@ async function submitBid() {
     }
 }
 
-async function buyNow() {
-    if (!confirm('ยืนยันซื้อทันทีตามราคา Buy It Now? ระบบจะล็อกสินค้าและพาไปหน้าชำระเงิน')) return;
+async function confirmBuyNow() {
+    const modalEl = document.getElementById('buyNowModal');
+    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    if (modalInstance) modalInstance.hide();
+
     const alertBox = document.getElementById('bid-alert');
     const btn = document.getElementById('btn-buy-now');
     if (btn) btn.disabled = true;
@@ -538,8 +612,11 @@ async function buyNow() {
     }
 }
 
-async function closeAuction() {
-    if (!confirm('ยืนยันปิดการประมูลและสรุปผู้ชนะรายการนี้?')) return;
+async function confirmCloseAuction() {
+    const modalEl = document.getElementById('closeAuctionModal');
+    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    if (modalInstance) modalInstance.hide();
+
     const alertBox = document.getElementById('bid-alert');
     const btn = document.getElementById('btn-close-auction');
     if (btn) btn.disabled = true;

@@ -6,10 +6,36 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-$current_user_id = $_SESSION['user_id'];
+$current_user_id = intval($_SESSION['user_id']);
 $current_role    = $_SESSION['role'] ?? 'student';
 $message = '';
 $error   = '';
+
+// จัดการปิดประกาศสินค้าของตนเอง (เฉพาะสินค้าที่ยังว่างและไม่มีออเดอร์ค้างอยู่)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['close_product_id'])) {
+    $close_pid = intval($_POST['close_product_id']);
+    try {
+        $pStmt = $pdo->prepare("SELECT seller_id, status FROM products WHERE product_id = ?");
+        $pStmt->execute([$close_pid]);
+        $prodRow = $pStmt->fetch();
+
+        if (!$prodRow) {
+            throw new Exception("ไม่พบรายการสินค้านี้");
+        }
+        if (intval($prodRow['seller_id']) !== $current_user_id && $current_role !== 'admin') {
+            throw new Exception("คุณไม่มีสิทธิ์ปิดประกาศสินค้านี้");
+        }
+        if ($prodRow['status'] !== 'available') {
+            throw new Exception("สามารถปิดประกาศได้เฉพาะสินค้าที่อยู่ในสถานะพร้อมขายเท่านั้น");
+        }
+
+        $updClose = $pdo->prepare("UPDATE products SET status = 'closed' WHERE product_id = ?");
+        $updClose->execute([$close_pid]);
+        $message = "ปิดประกาศสินค้า #{$close_pid} เรียบร้อยแล้ว";
+    } catch (Exception $e) {
+        $error = $e->getMessage();
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['order_id'], $_POST['action'])) {
     $order_id = intval($_POST['order_id']);
@@ -31,8 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['order_id'], $_POST['a
             throw new Exception("ไม่พบคำสั่งซื้อนี้");
         }
 
-        $is_seller = (isset($order['seller_id']) && $order['seller_id'] == $current_user_id);
-        $is_buyer  = (isset($order['buyer_id']) && $order['buyer_id'] == $current_user_id);
+        $is_seller = (isset($order['seller_id']) && intval($order['seller_id']) === $current_user_id);
+        $is_buyer  = (isset($order['buyer_id']) && intval($order['buyer_id']) === $current_user_id);
         $is_admin  = ($current_role === 'admin');
 
         if ($action === 'approve_slip' && ($is_seller || $is_admin)) {
@@ -143,28 +169,18 @@ $productStatusBadges = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>รายการของฉันและการตรวจสอบ - DormMarket</title>
+    <title>รายการของฉันและการตรวจสอบ - DormMarket RERU</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <?php include 'includes/theme_assets.php'; ?>
 </head>
-<body class="bg-light">
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="index.php">DormMarket RERU</a>
-        <div class="d-flex gap-2 flex-wrap">
-            <?php if ($current_role === 'admin'): ?>
-                <a href="admin_dashboard.php" class="btn btn-info btn-sm fw-semibold text-dark">สรุปยอด Admin</a>
-            <?php endif; ?>
-            <a href="index.php" class="btn btn-outline-light btn-sm">หน้าร้านค้า</a>
-            <a href="add_product.php" class="btn btn-primary btn-sm">+ ลงขาย / ประมูล</a>
-            <a href="auth/logout.php" class="btn btn-outline-danger btn-sm">ออกจากระบบ</a>
-        </div>
-    </div>
-</nav>
+<body class="d-flex flex-column min-vh-100">
+<?php include 'includes/navbar.php'; ?>
 
-<div class="container py-4">
+<div class="container py-4 flex-grow-1">
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div>
-            <h4 class="fw-bold mb-0">รายการคำสั่งซื้อ การตรวจสอบ และสินค้าของฉัน</h4>
+            <h4 class="fw-bold mb-0"><i class="bi bi-bag-check me-2 text-primary"></i>รายการคำสั่งซื้อ การตรวจสอบ และสินค้าของฉัน</h4>
             <div class="text-muted small">
                 บัญชี: <?php echo htmlspecialchars($_SESSION['full_name']); ?>
                 • โซนหอพัก: <?php echo htmlspecialchars($_SESSION['dorm_zone']); ?>
@@ -179,7 +195,7 @@ $productStatusBadges = [
         <div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
 
-    <h5 class="fw-bold mb-3">รายการคำสั่งซื้อและการตรวจสอบสลิป</h5>
+    <h5 class="fw-bold mb-3"><i class="bi bi-receipt me-2"></i>รายการคำสั่งซื้อและการตรวจสอบสลิป</h5>
     <?php if (empty($orders)): ?>
         <div class="card border-0 shadow-sm rounded-4 p-4 text-center text-muted mb-4">
             ยังไม่มีรายการคำสั่งซื้อที่เกี่ยวข้องกับบัญชีของคุณครับ
@@ -190,8 +206,8 @@ $productStatusBadges = [
                 <?php
                 $badgeInfo = $statusBadges[$ord['payment_status']] ?? [$ord['payment_status'], 'bg-secondary'];
                 $pBadge    = $productStatusBadges[$ord['product_status']] ?? [$ord['product_status'], 'bg-secondary'];
-                $isSeller  = (isset($ord['seller_id']) && $ord['seller_id'] == $current_user_id);
-                $isBuyer   = (isset($ord['buyer_id']) && $ord['buyer_id'] == $current_user_id);
+                $isSeller  = (isset($ord['seller_id']) && intval($ord['seller_id']) === $current_user_id);
+                $isBuyer   = (isset($ord['buyer_id']) && intval($ord['buyer_id']) === $current_user_id);
                 $canSeePhone = in_array($ord['payment_status'], ['paid', 'completed']) || ($current_role === 'admin');
                 $simSellerNet = max(0, floatval($ord['final_price']) - floatval($ord['platform_fee']));
                 ?>
@@ -216,7 +232,7 @@ $productStatusBadges = [
                                 </div>
 
                                 <h5 class="fw-bold mb-1">
-                                    <a href="product_detail.php?id=<?php echo $ord['product_id']; ?>" class="text-decoration-none text-dark">
+                                    <a href="product_detail.php?id=<?php echo $ord['product_id']; ?>" class="text-decoration-none">
                                         <?php echo htmlspecialchars($ord['product_title']); ?>
                                     </a>
                                 </h5>
@@ -237,7 +253,7 @@ $productStatusBadges = [
                                     <div class="small text-secondary fst-italic mt-1">ระบบจะแสดงเบอร์โทรคู่สัญญาหลังอนุมัติการชำระเงินเรียบร้อยแล้ว</div>
                                 <?php endif; ?>
                                 <div class="small text-primary mt-1">
-                                    กำหนดนัดรับ: <?php echo htmlspecialchars($ord['pickup_schedule']); ?>
+                                    <i class="bi bi-calendar-check me-1"></i>กำหนดนัดรับ: <?php echo htmlspecialchars($ord['pickup_schedule']); ?>
                                 </div>
                             </div>
 
@@ -246,7 +262,9 @@ $productStatusBadges = [
                                 <div class="small text-muted">ส่วนแบ่งจำลอง <?php echo number_format($ord['platform_fee'], 2); ?> บ.</div>
                                 <div class="small text-muted">รับสุทธิจำลอง <?php echo number_format($simSellerNet, 2); ?> บ.</div>
                                 <?php if (!empty($ord['slip_image'])): ?>
-                                    <a href="<?php echo htmlspecialchars($ord['slip_image']); ?>" target="_blank" class="btn btn-link btn-sm p-0 mt-1">เปิดดูรูปสลิปจำลอง</a>
+                                    <a href="<?php echo htmlspecialchars($ord['slip_image']); ?>" target="_blank" class="btn btn-link btn-sm p-0 mt-1">
+                                        <i class="bi bi-image me-1"></i>เปิดดูรูปสลิปจำลอง
+                                    </a>
                                 <?php endif; ?>
                             </div>
 
@@ -278,7 +296,7 @@ $productStatusBadges = [
         </div>
     <?php endif; ?>
 
-    <h5 class="fw-bold mb-3">สินค้าทั้งหมดที่ฉันลงขาย (<?php echo count($myProducts); ?> รายการ)</h5>
+    <h5 class="fw-bold mb-3"><i class="bi bi-box-seam me-2"></i>สินค้าทั้งหมดที่ฉันลงขาย (<?php echo count($myProducts); ?> รายการ)</h5>
     <?php if (empty($myProducts)): ?>
         <div class="card border-0 shadow-sm rounded-4 p-4 text-center text-muted">
             คุณยังไม่ได้ลงประกาศขายหรือประมูลสินค้าครับ
@@ -302,8 +320,14 @@ $productStatusBadges = [
                                 <div class="small text-primary fw-semibold"><?php echo number_format($mp['current_price'], 0); ?> บาท</div>
                                 <div class="small text-muted">นัดรับ: <?php echo htmlspecialchars($mp['pickup_schedule']); ?></div>
                             </div>
-                            <div>
-                                <a href="product_detail.php?id=<?php echo $mp['product_id']; ?>" class="btn btn-outline-dark btn-sm">ดูหน้าสินค้า</a>
+                            <div class="d-flex flex-column gap-1">
+                                <a href="product_detail.php?id=<?php echo $mp['product_id']; ?>" class="btn btn-outline-primary btn-sm">ดูหน้าสินค้า</a>
+                                <?php if ($mp['status'] === 'available' && intval($mp['active_order_count']) === 0): ?>
+                                    <form method="POST" onsubmit="return confirm('ยืนยันปิดประกาศสินค้านี้?');">
+                                        <input type="hidden" name="close_product_id" value="<?php echo $mp['product_id']; ?>">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100">ปิดประกาศ</button>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -312,5 +336,8 @@ $productStatusBadges = [
         </div>
     <?php endif; ?>
 </div>
+
+<?php include 'includes/footer.php'; ?>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
